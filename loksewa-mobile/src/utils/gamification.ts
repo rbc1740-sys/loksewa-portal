@@ -1,8 +1,8 @@
 /**
  * Gamification helpers (pure functions)
  *
- * Single source of truth for XP rewards, day-streak calculation and the
- * Bronze → Diamond rank ladder. Kept free of any React Native / SQLite
+ * Single source of truth for XP rewards and day-streak calculation. Kept free
+ * of any React Native / SQLite
  * imports so it can be unit-tested in plain node (see gamification.test.ts).
  */
 
@@ -21,52 +21,12 @@ export function correctRewardForTry(tryNumber: number): number {
   return CORRECT_REWARD_SCALE[Math.min(n, CORRECT_REWARD_SCALE.length) - 1] ?? XP_PER_CORRECT;
 }
 
-export interface Rank {
-  tier: string;
-  sub: string;
-}
-
-/** Rank ladder thresholds. A tier spans [threshold, nextThreshold). */
-const RANK_TIERS: { name: string; threshold: number }[] = [
-  { name: 'Bronze', threshold: 0 },
-  { name: 'Silver', threshold: 500 },
-  { name: 'Gold', threshold: 1_500 },
-  { name: 'Platinum', threshold: 3_000 },
-  { name: 'Diamond', threshold: 6_000 },
-];
-
-const SUB_LADDER = ['V', 'IV', 'III', 'II', 'I'];
-
 /** Local-calendar date string (YYYY-MM-DD) for a timestamp. */
 export function localDateString(ts: number = Date.now()): string {
   const d = new Date(ts);
   const month = `${d.getMonth() + 1}`.padStart(2, '0');
   const day = `${d.getDate()}`.padStart(2, '0');
   return `${d.getFullYear()}-${month}-${day}`;
-}
-
-/**
- * Derives the full rank (tier + sub-tier) from total XP.
- * Top tier shows sub "I"; otherwise progress inside the tier maps to V..I.
- */
-export function rankFromXp(xp: number): Rank {
-  const safeXp = Math.max(0, Math.floor(xp || 0));
-
-  let index = 0;
-  for (let i = 0; i < RANK_TIERS.length; i++) {
-    if (safeXp >= RANK_TIERS[i].threshold) index = i;
-  }
-
-  const current = RANK_TIERS[index];
-  const next = RANK_TIERS[index + 1];
-
-  if (!next) return { tier: current.name, sub: 'I' };
-
-  const span = next.threshold - current.threshold;
-  const progress = Math.min(0.9999, (safeXp - current.threshold) / span);
-  const step = Math.floor(progress * SUB_LADDER.length);
-
-  return { tier: current.name, sub: SUB_LADDER[step] };
 }
 
 /**

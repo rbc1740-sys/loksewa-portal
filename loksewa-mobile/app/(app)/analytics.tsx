@@ -19,7 +19,7 @@ export default function AnalyticsScreen() {
   const user = useAuthStore((s) => s.user);
   const [data, setData] = useState<{
     attempted: number; correct: number; wrong: number; xp: number; streak: number;
-    rank: string; due: number; subjects: { name: string; accuracy: number; completion: number }[];
+    due: number; subjects: { name: string; accuracy: number; completion: number }[];
   } | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -41,7 +41,6 @@ export default function AnalyticsScreen() {
           wrong: attempts.wrong,
           xp: profile?.xp ?? 0,
           streak: profile?.streak_days ?? 0,
-          rank: profile ? (profile.rank_sub ? `${profile.rank_tier} ${profile.rank_sub}` : profile.rank_tier) : 'Unranked',
           due: sr.due,
           subjects: subjects.map((s) => ({ name: s.name, accuracy: s.accuracyPercent, completion: s.completionPercent })),
         });

@@ -4,7 +4,7 @@
 import * as SQLite from 'expo-sqlite';
 import { MIGRATIONS, MIGRATION_ORDER, MigrationName } from '../db/migrations';
 import { getBundledQuestions } from './questionParser';
-import { XP_PER_CORRECT, XP_PER_WRONG, rankFromXp, nextStreakDays, localDateString } from '../utils/gamification';
+import { XP_PER_CORRECT, XP_PER_WRONG, nextStreakDays, localDateString } from '../utils/gamification';
 import { COURSES, getTopicPath, DEFAULT_COURSE_ID } from '../constants/courses';
 
 let db: SQLite.SQLiteDatabase | null = null;
@@ -129,8 +129,6 @@ export interface UserProfile {
   xp: number;
   streak_days: number;
   last_active_date?: string;
-  rank_tier: string;
-  rank_sub: string;
   sound_enabled: number;
   theme: 'light' | 'dark' | 'system';
   accent_color: string;
@@ -444,8 +442,8 @@ export async function setActiveCourse(userId: string, courseId: string): Promise
   const database = await getDatabase();
   const now = Date.now();
   await database.runAsync(
-    `INSERT INTO user_profile (user_id, xp, streak_days, rank_tier, rank_sub, sound_enabled, theme, accent_color, daily_goal_minutes, active_course_id, created_at, updated_at)
-     VALUES (?, 0, 0, 'Bronze', 'V', 1, 'system', 'indigo', 30, ?, ?, ?)
+    `INSERT INTO user_profile (user_id, xp, streak_days, sound_enabled, theme, accent_color, daily_goal_minutes, active_course_id, created_at, updated_at)
+     VALUES (?, 0, 0, 1, 'system', 'indigo', 30, ?, ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET active_course_id = excluded.active_course_id, updated_at = excluded.updated_at`,
     userId, courseId, now, now
   );
@@ -1240,13 +1238,11 @@ export async function upsertUserProfile(profile: Partial<UserProfile> & { user_i
     }
   } else {
     await database.runAsync(
-      `INSERT INTO user_profile (user_id, xp, streak_days, rank_tier, rank_sub, sound_enabled, theme, accent_color, daily_goal_minutes, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO user_profile (user_id, xp, streak_days, sound_enabled, theme, accent_color, daily_goal_minutes, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       profile.user_id,
       profile.xp || 0,
       profile.streak_days || 0,
-      profile.rank_tier || 'Bronze',
-      profile.rank_sub || 'V',
       profile.sound_enabled ?? 1,
       profile.theme || 'system',
       profile.accent_color || 'indigo',
@@ -1277,8 +1273,6 @@ export async function recordReward(
   xpGained: number;
   totalXp: number;
   streakDays: number;
-  rankTier: string;
-  rankSub: string;
 }> {
   const database = await getDatabase();
   const now = Date.now();
@@ -1287,23 +1281,20 @@ export async function recordReward(
   const xpGained = xpGainedOverride ?? (isCorrect ? XP_PER_CORRECT : XP_PER_WRONG);
   const totalXp = Math.max(0, (existing?.xp ?? 0) + xpGained);
   const streakDays = nextStreakDays(existing?.last_active_date, existing?.streak_days ?? 0, now);
-  const { tier, sub } = rankFromXp(totalXp);
 
   await database.runAsync(
     `INSERT INTO user_profile
-       (user_id, xp, streak_days, last_active_date, rank_tier, rank_sub, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       (user_id, xp, streak_days, last_active_date, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET
        xp = excluded.xp,
        streak_days = excluded.streak_days,
        last_active_date = excluded.last_active_date,
-       rank_tier = excluded.rank_tier,
-       rank_sub = excluded.rank_sub,
        updated_at = excluded.updated_at`,
-    userId, totalXp, streakDays, localDateString(now), tier, sub, now, now
+    userId, totalXp, streakDays, localDateString(now), now, now
   );
 
-  return { xpGained, totalXp, streakDays, rankTier: tier, rankSub: sub };
+  return { xpGained, totalXp, streakDays };
 }
 
 /** Aggregate attempt statistics for a user (dashboard "Attempted"/"Accuracy"). */
@@ -1702,7 +1693,7 @@ const RESTORE_COLUMNS: Record<string, readonly string[]> = {
     'due_at', 'total_attempts', 'total_correct', 'total_wrong', 'last_result', 'last_answered_at'],
   bookmarks: ['id', 'user_id', 'question_id', 'tags_json', 'note', 'created_at'],
   weak_points: ['id', 'user_id', 'question_id', 'created_at'],
-  user_profile: ['user_id', 'xp', 'streak_days', 'rank_tier', 'rank_sub', 'sound_enabled',
+  user_profile: ['user_id', 'xp', 'streak_days', 'sound_enabled',
     'theme', 'accent_color', 'daily_goal_minutes', 'created_at', 'updated_at'],
   exam_history: ['id', 'user_id', 'exam_type', 'exam_id', 'session_id', 'score', 'correct',
     'wrong', 'skipped', 'total', 'time_spent_ms', 'percentage', 'pass_mark', 'started_at',

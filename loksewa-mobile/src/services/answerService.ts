@@ -23,8 +23,6 @@ export interface AnswerOutcome {
   xpGained: number;
   totalXp: number;
   streakDays: number;
-  rankTier: string;
-  rankSub: string;
 }
 
 export interface RecordAnswerOptions {

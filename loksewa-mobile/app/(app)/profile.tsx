@@ -31,7 +31,7 @@ export default function ProfileScreen() {
   const dailyGoal = useSettingsStore((s) => s.dailyGoal);
   const setDailyGoal = useSettingsStore((s) => s.setDailyGoal);
 
-  const [stats, setStats] = useState<{ xp: number; streak: number; rank: string; attempted: number; correct: number } | null>(null);
+  const [stats, setStats] = useState<{ xp: number; streak: number; attempted: number; correct: number } | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
@@ -47,7 +47,6 @@ export default function ProfileScreen() {
         setStats({
           xp: profile?.xp ?? 0,
           streak: profile?.streak_days ?? 0,
-          rank: profile ? (profile.rank_sub ? `${profile.rank_tier} ${profile.rank_sub}` : profile.rank_tier) : 'Unranked',
           attempted: attempts.attempted ?? 0,
           correct: attempts.correct ?? 0,
         });
@@ -101,9 +100,6 @@ export default function ProfileScreen() {
           <View style={styles.headerText}>
             <Text style={[styles.name, { color: t.textPrimary }]} numberOfLines={1}>
               {user.displayName || 'Learner'}
-            </Text>
-            <Text style={[styles.rank, { color: t.textSecondary }]} numberOfLines={1}>
-              {stats?.rank ?? 'Unranked'}
             </Text>
           </View>
         </View>
@@ -215,7 +211,6 @@ const styles = StyleSheet.create({
   avatar: { width: 56, height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   headerText: { flex: 1 },
   name: { ...typography.sectionTitle, fontWeight: '700' },
-  rank: { ...typography.bodySmall, marginTop: 2 },
   statsRow: { flexDirection: 'row', gap: spacing.sm },
   stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.md },
   statValue: { ...typography.cardTitle, fontWeight: '800', marginTop: 2 },
